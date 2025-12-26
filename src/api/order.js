@@ -1,15 +1,20 @@
 import request from '../utils/request'
 
-// 提交订单
-export function saveOrder(data) {
+// 创建订单 (租车)
+export function createOrder(data) {
+    // 必须参数: vehicleId, startDate, endDate, pickupLocation, returnLocation
+    const formData = new URLSearchParams()
+    for(let key in data) if(data[key]) formData.append(key, data[key])
+
     return request({
         url: '/orders',
         method: 'post',
-        data: data 
+        data: formData,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
     })
 }
 
-// 我的订单
+// 获取我的订单
 export function getMyOrders() {
     return request({
         url: '/orders/me',
@@ -17,20 +22,16 @@ export function getMyOrders() {
     })
 }
 
-// 取消订单
-export function cancelOrder(orderId) {
-    return request({
-        url: `/orders/${orderId}/cancel`,
-        method: 'post'
-    })
-}
-
-// 【新增】管理员审核订单
-// 对应 default.md -> /orders/{orderId}/approve (PATCH)
+// 管理员审批订单 (PATCH)
 export function approveOrder(orderId, approved, remark) {
+    const formData = new URLSearchParams()
+    formData.append('approved', approved) // "true" or "false"
+    formData.append('remark', remark)
+
     return request({
         url: `/orders/${orderId}/approve`,
         method: 'patch',
-        params: { approved, remark } // 文档显示这些是 query 参数
+        data: formData,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
     })
 }

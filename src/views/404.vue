@@ -2,10 +2,10 @@
   <div class="not-found">
     <div class="content">
       <div class="code">404</div>
-      <div class="desc">ฑงวธฃฌฤ๚ทรฮสตฤาณรๆบรฯ๑ริยทมห...</div>
+      <div class="desc">ๆฑๆญ๏ผๆจ่ฎฟ้—ฎ็้กต้ขๅฅฝๅ่ฟท่ทฏไบ...</div>
       <div class="actions">
-        <el-button type="primary" size="large" @click="$router.push('/')">ทตปุสืาณ</el-button>
-        <el-button size="large" @click="$router.go(-1)">ทตปุษฯาปาณ</el-button>
+        <el-button type="primary" size="large" @click="$router.push('/')">่ฟ”ๅ้ฆ–้กต</el-button>
+        <el-button size="large" @click="$router.go(-1)">่ฟ”ๅไธไธ€้กต</el-button>
       </div>
     </div>
   </div>

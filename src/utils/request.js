@@ -1,43 +1,31 @@
 import axios from 'axios'
-import qs from 'qs' // 需要 npm install qs
+import { ElMessage } from 'element-plus'
 
 const service = axios.create({
-    baseURL: '/api', // 配合 vite.config.js 的代理
+    baseURL: '/api',
     timeout: 10000
 })
 
-// 请求拦截器
-service.interceptors.request.use(config => {
-    // 设置请求头，符合文档要求
-    config.headers['Content-Type'] = 'application/x-www-form-urlencoded';
-    
-    // 如果是 POST/PUT 请求，序列化 data
-    if ((config.method === 'post' || config.method === 'put') && config.data) {
-        config.data = qs.stringify(config.data);
-    }
-    
-    // 如果是 GET 请求，axios 会自动将 params 序列化为 URL 参数 (?key=value)
-    // 无需额外处理
-    
-    return config;
-}, error => {
-    return Promise.reject(error);
-})
-
 // 响应拦截器
-service.interceptors.response.use(response => {
-    const res = response.data;
-    // 根据 default.md 示例，code 0 为成功
-    if (res.code === 0) {
-        return res;
-    } else {
-        // 如果后端返回非0，视为业务错误
-        return Promise.reject(new Error(res.message || 'Error'));
+service.interceptors.response.use(
+    response => {
+        // 【核心修改】
+        // 不管 code 是多少，直接返回数据，让 Login.vue 自己去判断
+        // 这样就不会触发 catch 里的“服务连接失败”了
+        return response.data
+    },
+    error => {
+        console.log('err' + error)
+        let msg = error.message || '请求失败'
+        
+        // 只拦截真正的网络层错误（比如断网、404接口找不到）
+        if (msg.includes('timeout')) msg = '请求超时，后端可能未启动'
+        if (msg.includes('Network Error')) msg = '网络错误，请检查IP地址'
+        if (error.response && error.response.status === 404) msg = '接口地址错误 (404)'
+        
+        ElMessage.error(msg)
+        return Promise.reject(error)
     }
-}, error => {
-    // 这里处理 HTTP 状态码错误，比如 404, 500
-    console.error('API Error:', error) 
-    return Promise.reject(error);
-})
+)
 
-export default service;
+export default service

@@ -1,22 +1,30 @@
 import request from '../utils/request'
 
 // 登录接口
-// 文档: /auth/login (POST)
 export function login(username, password) {
     return request({
-        url: '/auth/login',
+        // 1. 这里的地址必须问清楚后端同学！
+        // 如果后端写的是 @RequestMapping("/auth") 和 @PostMapping("/login")，那就是 /auth/login
+        // 如果后端直接是 @PostMapping("/login")，请把下面改成 '/login'
+        url: '/auth/login', 
+        
         method: 'post',
-        data: { username, password }
+        
+        // 2. 关键修改！！！
+        // 之前可能是 params: { ... }，这会拼在 URL 后面 (login?username=xx)
+        // 现在改为 data: { ... }，这是发 JSON Body，Spring Boot 的 @RequestBody 需要这个
+        data: {
+            username,
+            password
+        }
     })
 }
 
 // 注册接口
-// 文档: /auth/register (GET) 
-// 注意：文档中写的是 GET，这很特殊，但必须遵守。
 export function register(data) {
     return request({
-        url: '/auth/register',
-        method: 'get', // 👈 严格遵照文档
-        params: data   // 👈 GET 请求参数会自动拼接到 URL 后 (?username=xx&...)
+        url: '/auth/register', // 同理，确认是 /register 还是 /auth/register
+        method: 'post',
+        data: data
     })
 }

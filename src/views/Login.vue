@@ -1,3 +1,59 @@
+<script setup>
+import { ref, reactive, watch } from 'vue'
+import { login } from '../api/auth'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { User, Lock } from '@element-plus/icons-vue'
+import { useUserStore } from '../stores/user'
+
+const router = useRouter()
+const userStore = useUserStore()
+const activeTab = ref('user')
+const form = reactive({ username: '', password: '' })
+const loading = ref(false)
+
+watch(activeTab, () => { form.username = ''; form.password = '' })
+
+const handleLogin = async () => {
+  if(!form.username || !form.password) return ElMessage.warning('请输入完整的账号和密码')
+  
+  loading.value = true
+  try {
+    const res = await login(form.username, form.password)
+    
+    // 200 表示成功
+    if (res.code === 200) {
+        ElMessage.success('登录成功')
+        
+        // 1. 获取后端返回的数据
+        const userData = res.data || {}
+        
+        // 2. 存入 Pinia/LocalStorage (这一步非常关键，否则跳转后会被踢回来)
+        userStore.login(userData)
+
+        // 3. 根据角色判断跳转
+        // 如果后端没返回 role，默认当成普通用户 'USER'
+        const role = userData.role || 'USER'
+        
+        if (role === 'ADMIN') {
+            router.push('/admin')
+        } else {
+            router.push('/home')
+        }
+
+    } else {
+        ElMessage.error(res.message || '登录失败')
+    }
+  } catch (error) {
+    console.error('登录逻辑出错:', error)
+    // 只有网络崩了才报这个错，拦截器通常已经处理过了
+  } finally {
+    // 【关键】无论成功失败，必须关掉 loading，否则进度条会一直转
+    loading.value = false
+  }
+}
+</script>
+
 <template>
   <div class="login-container-fixed">
     <div class="atmosphere-overlay"></div>
@@ -53,69 +109,8 @@
   </div>
 </template>
 
-<script setup>
-import { ref, reactive, watch } from 'vue'
-import { login } from '../api/auth'
-import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { User, Lock } from '@element-plus/icons-vue'
-// 【核心修改】引入 Pinia Store
-import { useUserStore } from '../stores/user'
-
-const router = useRouter()
-const userStore = useUserStore() // 【核心修改】初始化 Store
-const activeTab = ref('user')
-const form = reactive({ username: '', password: '' })
-const loading = ref(false)
-
-watch(activeTab, () => { form.username = ''; form.password = '' })
-
-const handleLogin = async () => {
-  if(!form.username || !form.password) return ElMessage.warning('请输入完整的账号和密码')
-  
-  loading.value = true
-  try {
-    const res = await login(form.username, form.password)
-    
-    if (res.code === 0) {
-        let user = res.data || {}
-        if (!user.role) {
-            user.role = (form.username === 'admin' || form.username.startsWith('admin')) ? 'ADMIN' : 'USER'
-            user.username = form.username
-        }
-
-        if (activeTab.value === 'user' && user.role === 'ADMIN') {
-            ElMessage.warning('检测到管理员账号，正在切换至后台入口...')
-            activeTab.value = 'admin' 
-            loading.value = false
-            return
-        }
-        if (activeTab.value === 'admin' && user.role !== 'ADMIN') {
-            ElMessage.error('权限拒绝：该账号无管理权限')
-            loading.value = false
-            return
-        }
-
-        ElMessage.success('登录成功')
-        
-        // 【核心修改】使用 Pinia 保存状态 (代替 setUser)
-        userStore.login(user)
-        
-        router.push(user.role === 'ADMIN' ? '/admin' : '/home')
-
-    } else {
-        ElMessage.error(res.message || '账号或密码错误')
-    }
-  } catch (error) {
-    ElMessage.error('登录服务连接失败')
-  } finally {
-    loading.value = false
-  }
-}
-</script>
-
 <style scoped>
-/* 样式与之前保持完全一致，无需改动 */
+/* 保持原有样式不变 */
 .login-container-fixed { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 100; background-image: url('/images/Benz.jpg'); background-size: cover; background-position: center 25%; background-repeat: no-repeat; display: flex; justify-content: center; align-items: center; }
 .atmosphere-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.75) 100%); z-index: 1; }
 .glass-card { position: relative; z-index: 10; width: 380px; padding: 40px; background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3); color: #fff; animation: fadeIn 0.6s ease-out; }

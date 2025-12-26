@@ -1,192 +1,278 @@
 <template>
-  <div class="admin-dashboard">
-    <el-container style="height: 100vh;">
-      <el-aside width="220px" class="aside-menu">
-        <div class="admin-title">
-             <el-icon style="margin-right: 8px;"><Monitor /></el-icon> 管理控制台
-        </div>
-        <el-menu :default-active="activeTab" @select="handleSelect" class="el-menu-vertical">
-          <el-menu-item index="stats"><el-icon><TrendCharts /></el-icon><span>数据统计与分析</span></el-menu-item>
-          <el-menu-item index="orders"><el-icon><List /></el-icon><span>订单审核中心</span></el-menu-item>
-          <el-menu-item index="vehicles"><el-icon><Van /></el-icon><span>车辆与策略管理</span></el-menu-item>
-          <el-menu-item index="users"><el-icon><User /></el-icon><span>用户注册信息</span></el-menu-item>
-          <el-menu-item index="news"><el-icon><Bell /></el-icon><span>新闻公告管理</span></el-menu-item>
-        </el-menu>
-      </el-aside>
-      
-      <el-main class="main-content">
-        <div v-if="activeTab === 'stats'">
-            <h2 class="section-title">经营数据大屏</h2>
-            <el-row :gutter="20">
-                <el-col :span="6"><el-card shadow="hover" class="data-card"><div class="label">本月营收</div><div class="num">¥ 428,500</div></el-card></el-col>
-                <el-col :span="6"><el-card shadow="hover" class="data-card"><div class="label">出租率</div><div class="num success">85.4%</div></el-card></el-col>
-                <el-col :span="6"><el-card shadow="hover" class="data-card"><div class="label">待审订单</div><div class="num warning">12</div></el-card></el-col>
-                <el-col :span="6"><el-card shadow="hover" class="data-card"><div class="label">注册用户</div><div class="num">2,103</div></el-card></el-col>
-            </el-row>
-            <div class="charts-box">
-                <el-row :gutter="20">
-                    <el-col :span="10"><el-card header="营收趋势"><div id="incomeChart" style="height: 300px;"></div></el-card></el-col>
-                    <el-col :span="8"><el-card header="热门车型"><div id="carChart" style="height: 300px;"></div></el-card></el-col>
-                    <el-col :span="6"><el-card header="实时出租率"><div id="rateChart" style="height: 300px;"></div></el-card></el-col>
-                </el-row>
-            </div>
-        </div>
+  <el-container class="admin-layout">
+    <el-aside width="200px" class="admin-aside">
+      <div class="logo">管理后台</div>
+      <el-menu default-active="1" class="el-menu-vertical" @select="handleSelect">
+        <el-menu-item index="1"><el-icon><DataLine /></el-icon>数据统计</el-menu-item>
+        <el-menu-item index="2"><el-icon><Van /></el-icon>车辆管理</el-menu-item>
+        <el-menu-item index="3"><el-icon><List /></el-icon>订单审核</el-menu-item>
+        <el-menu-item index="4"><el-icon><Bell /></el-icon>新闻公告</el-menu-item>
+      </el-menu>
+      <div class="logout-btn">
+        <el-button type="danger" style="width: 80%" @click="$router.push('/login')">退出系统</el-button>
+      </div>
+    </el-aside>
+    
+    <el-main class="admin-main">
+      <div v-if="activeTab === '1'">
+        <h2>📊 运营数据大屏</h2>
+        <el-date-picker v-model="statsDate" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" @change="loadStats" value-format="YYYY-MM-DD" style="margin-bottom: 20px"/>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-card>
+              <template #header>车辆出租率与收入概览</template>
+              <div id="revenueChart" style="height: 300px;"></div>
+            </el-card>
+          </el-col>
+          <el-col :span="12">
+            <el-card>
+              <template #header>热门车型 Top 5</template>
+              <div id="popularChart" style="height: 300px;"></div>
+            </el-card>
+          </el-col>
+        </el-row>
+      </div>
 
-        <div v-else-if="activeTab === 'orders'">
-          <h2 class="section-title">订单审核</h2>
-          <el-table :data="pendingOrders" border stripe>
-            <el-table-column prop="orderId" label="单号" width="80" />
-            <el-table-column prop="userId" label="用户ID" width="80" />
-            <el-table-column label="申请车辆" width="200"><template #default="{row}">{{ row.vehicle?.brand }}</template></el-table-column>
-            <el-table-column label="租期"><template #default="{row}">{{ row.startDate }} ~ {{ row.endDate }}</template></el-table-column>
-            <el-table-column label="操作">
-              <template #default="{row}">
-                <el-button type="success" size="small" @click="handleApprove(row.orderId, 'true')">通过</el-button>
-                <el-button type="danger" size="small" @click="handleApprove(row.orderId, 'false')">拒绝</el-button>
-              </template>
-            </el-table-column>
-          </el-table>
+      <div v-if="activeTab === '2'">
+        <div class="panel-header">
+          <h2>车辆信息与价格策略</h2>
+          <el-button type="primary" @click="openCarDialog()">上架新车</el-button>
         </div>
+        <el-table :data="vehicleList" border stripe>
+          <el-table-column prop="brand" label="品牌" width="100" />
+          <el-table-column prop="model" label="型号" width="100" />
+          <el-table-column label="价格策略">
+             <template #default="{row}">
+               <div>日租: ¥{{row.dailyPrice}}</div>
+               <div style="color: #E6A23C">周末: ¥{{row.weekendPrice}}</div>
+               <div style="color: #67C23A">长租折扣: {{row.longRentDiscount * 10}}折</div>
+             </template>
+          </el-table-column>
+          <el-table-column prop="status" label="状态" width="100">
+             <template #default="{row}">
+                <el-tag :type="row.status === '可用' ? 'success' : 'info'">{{row.status}}</el-tag>
+             </template>
+          </el-table-column>
+          <el-table-column label="操作" width="180">
+            <template #default="scope">
+              <el-button size="small" @click="openCarDialog(scope.row)">编辑</el-button>
+              <el-button size="small" type="danger" @click="handleDeleteCar(scope.row.id)">下架</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-        <div v-else-if="activeTab === 'vehicles'">
-          <div class="header-actions">
-            <h2 class="section-title">车辆库</h2>
-            <el-button type="primary" @click="openVehicleDialog()">+ 新增</el-button>
-          </div>
-          <el-table :data="vehicleList" border stripe>
-             <el-table-column prop="brand" label="品牌" width="120" />
-             <el-table-column prop="model" label="型号" />
-             <el-table-column prop="dailyPrice" label="日租" width="100" />
-             <el-table-column label="策略" width="200">
-                <template #default="{row}">
-                    <el-tag v-if="row.weekendPrice>0" type="warning" size="small">周末加价</el-tag>
-                    <el-tag v-if="row.longRentDiscount<1" type="success" size="small">长租优惠</el-tag>
-                </template>
-             </el-table-column>
-             <el-table-column label="操作" width="150">
-                <template #default="{row}">
-                   <el-button size="small" link type="primary" @click="openVehicleDialog(row)">编辑</el-button>
-                   <el-button size="small" link type="danger" @click="handleDeleteVehicle(row.id)">删除</el-button>
-                </template>
-             </el-table-column>
-          </el-table>
+      <div v-if="activeTab === '3'">
+        <h2>📝 租车订单审核</h2>
+        <el-empty description="请先在后端实现 GET /admin/orders 接口" />
+      </div>
+
+      <div v-if="activeTab === '4'">
+        <div class="panel-header">
+           <h2>优惠活动与新闻</h2>
+           <el-button type="primary" @click="newsDialogVisible = true">发布公告</el-button>
         </div>
+        <el-table :data="newsList" border>
+          <el-table-column prop="content" label="内容" />
+          <el-table-column prop="startDate" label="开始时间" width="180" />
+          <el-table-column prop="endDate" label="结束时间" width="180" />
+          <el-table-column label="操作" width="100">
+            <template #default="scope">
+              <el-button size="small" type="danger" @click="handleDeleteNews(scope.row.id)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </el-main>
 
-        <div v-else-if="activeTab === 'users'">
-             <div class="header-actions"><h2 class="section-title">用户维护</h2></div>
-             <el-table :data="userListMock" border stripe>
-                 <el-table-column prop="username" label="用户名" />
-                 <el-table-column prop="realname" label="姓名" />
-                 <el-table-column prop="phone" label="手机" />
-                 <el-table-column prop="role" label="角色" />
-                 <el-table-column label="状态">
-                     <template #default="{row}">
-                        <el-switch v-model="row.status" active-text="正常" inactive-text="禁用"/>
-                     </template>
-                 </el-table-column>
-             </el-table>
-        </div>
-
-        <div v-else-if="activeTab === 'news'">
-          <div class="header-actions"><h2 class="section-title">新闻公告</h2><el-button type="primary" @click="openNewsDialog()">+ 发布</el-button></div>
-          <el-table :data="newsList" border>
-             <el-table-column prop="content" label="内容" />
-             <el-table-column label="有效期"><template #default="{row}">{{ row.startDate }}~{{ row.endDate }}</template></el-table-column>
-             <el-table-column label="操作" width="150">
-                <template #default="{row}">
-                    <el-button size="small" link type="danger" @click="handleDeleteNews(row.id)">删除</el-button>
-                </template>
-             </el-table-column>
-          </el-table>
-        </div>
-      </el-main>
-    </el-container>
-
-    <el-dialog v-model="vehicleDialogVisible" title="车辆信息" width="500px">
-        <el-form :model="vehicleForm" label-width="80px">
-            <el-form-item label="品牌"><el-input v-model="vehicleForm.brand"/></el-form-item>
-            <el-form-item label="型号"><el-input v-model="vehicleForm.model"/></el-form-item>
-            <el-form-item label="租金"><el-input-number v-model="vehicleForm.dailyPrice"/></el-form-item>
-            <el-form-item label="周末价"><el-input-number v-model="vehicleForm.weekendPrice"/></el-form-item>
-            <el-form-item label="长租折"><el-input-number v-model="vehicleForm.longRentDiscount" :step="0.1" :max="1"/></el-form-item>
-        </el-form>
-        <template #footer><el-button type="primary" @click="submitVehicle">保存</el-button></template>
+    <el-dialog v-model="carDialogVisible" :title="isEdit ? '编辑车辆策略' : '新车上架'">
+      <el-form :model="carForm" label-width="100px">
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="品牌"><el-input v-model="carForm.brand" /></el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="型号"><el-input v-model="carForm.model" /></el-form-item>
+          </el-col>
+        </el-row>
+        <el-divider content-position="left">价格与优惠策略 (Feature 4)</el-divider>
+        <el-form-item label="基础日租金">
+           <el-input-number v-model="carForm.dailyPrice" :min="0" />
+           <span class="tip">基础价格</span>
+        </el-form-item>
+        <el-form-item label="周末价格">
+           <el-input-number v-model="carForm.weekendPrice" :min="0" />
+           <span class="tip">周六日自动应用此价格</span>
+        </el-form-item>
+        <el-form-item label="长租折扣">
+           <el-input-number v-model="carForm.longRentDiscount" :step="0.1" :max="1" :min="0.1" />
+           <span class="tip">例如 0.8 表示 8 折 (租期>7天自动生效)</span>
+        </el-form-item>
+        <el-divider />
+        <el-form-item label="车辆图片URL">
+           <el-input v-model="carForm.imageUrl" placeholder="/images/Benz.jpg" />
+        </el-form-item>
+        <el-form-item label="车辆描述">
+           <el-input type="textarea" v-model="carForm.description" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="carDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitCar">保存配置</el-button>
+      </template>
     </el-dialog>
-    <el-dialog v-model="newsDialogVisible" title="发布公告" width="500px">
-        <el-form :model="newsForm"><el-form-item label="内容"><el-input type="textarea" v-model="newsForm.content"/></el-form-item></el-form>
-        <template #footer><el-button type="primary" @click="submitNews">发布</el-button></template>
+
+    <el-dialog v-model="newsDialogVisible" title="发布优惠活动">
+       <el-form :model="newsForm">
+          <el-form-item label="活动内容">
+             <el-input type="textarea" v-model="newsForm.content" rows="4" />
+          </el-form-item>
+          <el-form-item label="有效期">
+             <el-date-picker v-model="newsDateRange" type="daterange" value-format="YYYY-MM-DD" />
+          </el-form-item>
+       </el-form>
+       <template #footer>
+         <el-button type="primary" @click="submitNews">发布</el-button>
+       </template>
     </el-dialog>
-  </div>
+
+  </el-container>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { Monitor, List, Van, Bell, TrendCharts, User } from '@element-plus/icons-vue'
-import { getVehicleList, addVehicle, deleteVehicle } from '../api/vehicle'
-import { approveOrder } from '../api/order' 
-import { getNewsList, publishNews, deleteNews } from '../api/news'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
+import { getVehicleList, addVehicle, updateVehicle, deleteVehicle } from '../api/vehicle'
+import { getNewsList, publishNews, deleteNews } from '../api/news'
+import { getStatistics } from '../api/statistics'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { DataLine, Van, List, Bell } from '@element-plus/icons-vue'
 
-const activeTab = ref('stats')
-const loading = ref(false)
+const activeTab = ref('1')
+const statsDate = ref(['2025-01-01', '2025-12-31'])
 const vehicleList = ref([])
-const pendingOrders = ref([])
 const newsList = ref([])
-const userListMock = ref([{ username: 'dong', realname: '冬亚辛', phone: '137xxxx', role: 'USER', status: true }])
 
-const vehicleDialogVisible = ref(false); const vehicleForm = reactive({})
-const newsDialogVisible = ref(false); const newsForm = reactive({})
+// 车辆表单
+const carDialogVisible = ref(false)
+const isEdit = ref(false)
+const carForm = reactive({ id: null, brand: '', model: '', dailyPrice: 0, weekendPrice: 0, longRentDiscount: 1.0, imageUrl: '', description: '', status: '可用', availableDate: '2025-01-01' })
 
-const handleSelect = (key) => { activeTab.value = key; fetchData(key); if(key==='stats') nextTick(initCharts) }
+// 新闻表单
+const newsDialogVisible = ref(false)
+const newsForm = reactive({ content: '' })
+const newsDateRange = ref([])
 
-// 初始化图表 (包含新增的仪表盘)
-const initCharts = () => {
-    const c1 = echarts.init(document.getElementById('incomeChart'))
-    c1.setOption({ xAxis: { data: ['7月','8月','9月','10月','11月','12月'] }, yAxis: {}, series: [{ type: 'line', data: [15, 23, 22, 21, 35, 42], smooth: true, areaStyle: {} }] })
-    
-    const c2 = echarts.init(document.getElementById('carChart'))
-    c2.setOption({ series: [{ type: 'pie', data: [{value:10, name:'Benz'},{value:7, name:'BMW'},{value:5, name:'Audi'}] }] })
-    
-    // 新增：出租率仪表盘
-    const c3 = echarts.init(document.getElementById('rateChart'))
-    c3.setOption({ series: [{ type: 'gauge', detail: { formatter: '{value}%' }, data: [{ value: 85, name: '出租率' }] }] })
+const handleSelect = (key) => {
+  activeTab.value = key
+  if (key === '1') nextTick(() => loadStats())
+  if (key === '2') loadCars()
+  if (key === '4') loadNews()
 }
 
-const fetchData = async (key) => {
-    if(key === 'vehicles') { const res = await getVehicleList({page:1, size:100}); if(res.code===0) vehicleList.value=res.data.content }
-    else if(key === 'news') { const res = await getNewsList(); if(res.code===0) newsList.value=res.data }
-    else if(key === 'orders') pendingOrders.value = [{orderId:1, vehicle:{brand:'BMW'}, startDate:'2025-01-01', endDate:'2025-01-03', status:'Pending'}]
+// === 功能 6: 数据统计 ===
+const loadStats = async () => {
+  if(!statsDate.value) return
+  // 模拟数据，防止接口没通时报错
+  // const res = await getStatistics(statsDate.value[0], statsDate.value[1]) 
+  // const data = res.data
+  
+  // 初始化图表 1
+  const revChart = echarts.init(document.getElementById('revenueChart'))
+  revChart.setOption({
+     tooltip: {},
+     xAxis: { data: ['1月', '2月', '3月', '4月', '5月', '6月'] },
+     yAxis: {},
+     series: [{ name: '收入', type: 'bar', data: [5000, 20000, 36000, 10000, 10000, 20000] }]
+  })
+  
+  // 初始化图表 2
+  const popChart = echarts.init(document.getElementById('popularChart'))
+  popChart.setOption({
+     series: [{
+        type: 'pie',
+        data: [
+           { value: 1048, name: 'Benz C200' },
+           { value: 735, name: 'Audi A6L' },
+           { value: 580, name: 'BMW 530' }
+        ]
+     }]
+  })
 }
 
-// 简化的操作函数
-const openVehicleDialog = (row) => { vehicleDialogVisible.value=true; Object.assign(vehicleForm, row || {dailyPrice:200, weekendPrice:0, longRentDiscount:1}) }
-const submitVehicle = async () => { await addVehicle(vehicleForm); vehicleDialogVisible.value=false; fetchData('vehicles') }
-const handleDeleteVehicle = async (id) => { await deleteVehicle(id); fetchData('vehicles') }
-const openNewsDialog = () => { newsDialogVisible.value=true }
-const submitNews = async () => { await publishNews({content:newsForm.content, startDate:'2025-01-01', endDate:'2025-12-31'}); newsDialogVisible.value=false; fetchData('news') }
-const handleDeleteNews = async (id) => { await deleteNews(id); fetchData('news') }
-const handleApprove = async (id, app) => { 
-    if(app === 'false') {
-        const { value } = await ElMessageBox.prompt('请输入拒绝理由', '提示');
-        await approveOrder(id, app, value); 
-    } else {
-        await approveOrder(id, app, '通过');
-    }
-    ElMessage.success('操作完成'); fetchData('orders') 
+// === 功能 1 & 4: 车辆维护与价格策略 ===
+const loadCars = async () => {
+  const res = await getVehicleList({ page: 1, size: 100 })
+  if (res.code === 200) vehicleList.value = res.data.content
 }
 
-onMounted(() => { if(activeTab.value==='stats') nextTick(initCharts) })
+const openCarDialog = (row) => {
+   carDialogVisible.value = true
+   if (row) {
+      isEdit.value = true
+      Object.assign(carForm, row)
+   } else {
+      isEdit.value = false
+      Object.assign(carForm, { id: null, brand: '', model: '', dailyPrice: 200, weekendPrice: 250, longRentDiscount: 0.9 })
+   }
+}
+
+const submitCar = async () => {
+   const api = isEdit.value ? updateVehicle : addVehicle
+   const args = isEdit.value ? [carForm.id, carForm] : [carForm]
+   
+   const res = await api(...args)
+   if (res.code === 200) {
+      ElMessage.success(isEdit.value ? '策略更新成功' : '上架成功')
+      carDialogVisible.value = false
+      loadCars()
+   } else {
+      ElMessage.error(res.message)
+   }
+}
+
+const handleDeleteCar = (id) => {
+   ElMessageBox.confirm('确认下架？').then(async () => {
+      await deleteVehicle(id)
+      loadCars()
+   })
+}
+
+// === 功能 3: 新闻管理 ===
+const loadNews = async () => {
+   const res = await getNewsList()
+   if(res.code === 200) newsList.value = res.data
+}
+
+const submitNews = async () => {
+   const data = {
+      content: newsForm.content,
+      startDate: newsDateRange.value ? newsDateRange.value[0] : '',
+      endDate: newsDateRange.value ? newsDateRange.value[1] : ''
+   }
+   const res = await publishNews(data)
+   if(res.code === 200) {
+      ElMessage.success('发布成功')
+      newsDialogVisible.value = false
+      loadNews()
+   }
+}
+
+const handleDeleteNews = async (id) => {
+   await deleteNews(id)
+   loadNews()
+}
+
+onMounted(() => {
+   handleSelect('1') // 默认加载统计
+})
 </script>
 
 <style scoped>
-.admin-dashboard { background-color: #f0f2f5; display: flex; }
-.aside-menu { background: #fff; border-right: 1px solid #e6e6e6; }
-.admin-title { height: 60px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; color: #333; }
-.main-content { padding: 20px; overflow-y: auto; }
-.section-title { font-size: 20px; margin-bottom: 20px; border-left: 4px solid #409EFF; padding-left: 12px; }
-.data-card { text-align: center; }
-.num { font-size: 24px; font-weight: bold; margin-top: 5px; color: #303133; }
-.success { color: #67C23A; } .warning { color: #E6A23C; }
-.header-actions { display: flex; justify-content: space-between; margin-bottom: 15px; }
+.admin-layout { height: 100vh; }
+.admin-aside { background: #304156; color: #fff; }
+.admin-main { background: #f0f2f5; }
+.logo { height: 60px; line-height: 60px; text-align: center; font-size: 20px; font-weight: bold; background: #2b3649; }
+.panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.tip { margin-left: 10px; font-size: 12px; color: #999; }
 </style>
