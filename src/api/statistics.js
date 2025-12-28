@@ -4,11 +4,6 @@ export function getStatistics(startDate, endDate) {
     return request({
         url: '/admin/statistics',
         method: 'get',
-        params: {
-            startDate,
-            endDate,
-            topNum: 5, // Ä¬ÈÏÈ¡Ç°5
-            botNum: 5
-        }
+        params: { startDate, endDate, topNum: 5, botNum: 5 }
     })
 }
